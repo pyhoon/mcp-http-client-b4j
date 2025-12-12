@@ -1,0 +1,91 @@
+﻿AppType=StandardJava
+Build1=Default,b4j.example
+Group=Default Group
+Library1=jcore
+Library2=jokhttputils2
+Library3=json
+NumberOfFiles=0
+NumberOfLibraries=3
+NumberOfModules=0
+Version=10.3
+@EndOfDesignText@
+'Non-UI application (console / server application)
+#Region Project Attributes 
+	#CommandLineArgs:
+	#MergeLibraries: True 
+#End Region
+
+Sub Process_Globals
+	
+End Sub
+
+Sub AppStart (Args() As String)
+	'Dim payload As Map = CreateMap("key": "value", "another key": 1000)
+	Dim test1 As Object = Test($"{"jsonrpc": "2.0", "id": 1, "method": "initialize", "params": {"protocolVersion": "2024-11-05", "capabilities": {}, "clientInfo": {"name": "TestClient", "version": "1.0"}}}"$)
+	'Wait For (test1) Complete (Success As Boolean)
+	'Log(Success)
+	Dim test2 As Object = Test($"{"jsonrpc": "2.0", "id": 2, "method": "tools/list"}"$)
+	'Wait For (test2) Complete (Success As Boolean)
+	'Log(Success)
+	StartMessageLoop
+End Sub
+
+Sub Test (json As String) As ResumableSub
+	Dim Success As Boolean
+	Dim job As HttpJob
+	job.Initialize("", Me)
+	'Dim json As String = payload.As(JSON).ToString 'make sure that the json library is checked
+	job.PostString("http://127.0.0.1:8080/mcp", json)
+	job.GetRequest.SetContentType("application/json")
+	Wait For (job) JobDone (job As HttpJob)
+	If job.Success Then
+		'assuming that the response is json:
+		'Dim response As Map = job.GetString.As(JSON).ToMap
+		'Log(response)
+		Log(job.GetString)
+		
+'		' Get the raw InputStream from the response
+'		Dim In As InputStream = job.GetInputStream
+'		Dim tr As TextReader
+'		tr.Initialize(In)
+'        
+'		Dim FirstLine As Boolean = True
+'		
+'		Do While True
+'			' 1. Read Hex Chunk Size (blocking call)
+'			If FirstLine Then
+'				Dim hexLen As String = tr.ReadLine
+'				Log(hexLen)
+'				If hexLen = Null Or hexLen.Trim.Length = 0 Or hexLen = "0" Then
+'					Exit ' End of stream
+'				End If
+'            
+''				Dim len As Int = Bit.ParseInt(hexLen, 16) ' Convert hex string to integer
+''				Dim data(len) As Byte
+''				Dim jsonStr As String = BytesToString(data, 0, len, "UTF-8")
+''				Log("Received JSON: " & jsonStr)
+'			Else
+'				Dim jsonStr As String = tr.ReadLine
+'				Log("Received JSON: " & jsonStr)
+'				In.Close
+'			End If
+'
+'			' 2. Read Chunk Data (This needs a more robust ReadBytes implementation)
+'			' Note: Reading exactly 'len' bytes in B4X without a loop can be tricky.
+'			' The raw In.ReadBytes(...) might return less than 'len'.
+'			'Dim data(len) As Byte
+'			' ... Manual read loop required here ...
+'
+'			' 3. Read trailing \r\n (usually handled implicitly by ReadLine on the next loop)
+'        	
+'			FirstLine = False
+'		Loop
+		'In.Close
+		Success = True
+	Else
+		Log(job.ErrorMessage)
+	End If
+	job.Release
+	'StopMessageLoop
+	Return Success
+End Sub
